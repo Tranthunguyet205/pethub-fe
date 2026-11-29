@@ -11,6 +11,7 @@ import {
 } from '@/hooks/useBookingQueries'
 import { useServices } from '@/hooks/useServiceQueries'
 import { useFormatters } from '@/hooks/useFormatters'
+import { useAuth } from '@/context/AuthContext'
 import type { BookingServiceItem, ServiceCategory, UpdateBookingServiceDto } from '@/types'
 
 /**
@@ -25,6 +26,7 @@ export default function StaffCarePage() {
 
   const { data: booking, isLoading, isError } = useBookingDetail(bookingId)
   const { formatVND, getStatusBadge } = useFormatters()
+  const { user } = useAuth()
 
   const { mutateAsync: updateStatus, isPending: isUpdatingStatus } = useUpdateBookingStatus()
   const { mutateAsync: updateServiceItem } = useUpdateBookingServiceItem()
@@ -53,6 +55,19 @@ export default function StaffCarePage() {
 
   const doneCount = workSteps.filter((bs) => bs.status === 'COMPLETED').length
   const progressPercent = workSteps.length ? Math.round((doneCount / workSteps.length) * 100) : 0
+
+  /**
+   * Nhân viên chỉ sửa được bước của chính mình — khớp đúng luật backend ở
+   * `booking-services.service.ts` (sai thì nhận 403).
+   *
+   * Bước chưa gán ai vẫn sửa được: CHECK_IN/CHECK_OUT không bao giờ được phân công,
+   * và nếu admin quên gán một bước thường thì chặn hết sẽ làm đơn tắc.
+   *
+   * Bước của người khác vẫn **hiện** để nhân viên biết tiến trình chung của bé,
+   * chỉ là read-only.
+   */
+  const canEditStep = (bs: BookingServiceItem) =>
+    bs.staffId === null || bs.staffId === user?.id
 
   // ── Điều kiện thao tác, khớp máy trạng thái backend ─
   const canCheckIn = booking?.status === 'CONFIRMED'
@@ -364,7 +379,14 @@ export default function StaffCarePage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-bold text-xs text-slate-800">{bs.service.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-xs text-slate-800">{bs.service.name}</span>
+                      {!canEditStep(bs) && (
+                        <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[9px] font-bold shrink-0">
+                          Của NV khác
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[10px] text-slate-500 mt-0.5">
                       {bs.staff ? (
                         <span>NV: {bs.staff.fullName}</span>
@@ -388,7 +410,13 @@ export default function StaffCarePage() {
                   </span>
                 </div>
 
-                {canWorkOnSteps && (
+                {!canEditStep(bs) && (
+                  <p className="text-[10px] text-slate-500 italic">
+                    Bước này do nhân viên khác phụ trách, bạn chỉ xem để biết tiến trình của bé.
+                  </p>
+                )}
+
+                {canWorkOnSteps && canEditStep(bs) && (
                   <div className="flex items-center gap-2">
                     {bs.status === 'PENDING' && (
                       <button
@@ -434,7 +462,7 @@ export default function StaffCarePage() {
                       alt="Ảnh báo cáo"
                       className="w-16 h-16 rounded-xl object-cover border border-slate-200"
                     />
-                    {canWorkOnSteps && (
+                    {canWorkOnSteps && canEditStep(bs) && (
                       <button
                         onClick={() => handleRemovePhoto(bs)}
                         disabled={pendingItemId === bs.id}
@@ -446,14 +474,14 @@ export default function StaffCarePage() {
                   </div>
                 )}
 
-                {(canWorkOnSteps || bs.notes) && (
+                {((canWorkOnSteps && canEditStep(bs)) || bs.notes) && (
                   <div>
                     <textarea
                       value={noteValue(bs)}
                       onChange={(e) =>
                         setNoteDrafts((prev) => ({ ...prev, [bs.id]: e.target.value }))
                       }
-                      readOnly={!canWorkOnSteps}
+                      readOnly={!canWorkOnSteps || !canEditStep(bs)}
                       rows={2}
                       maxLength={1000}
                       placeholder="Ghi chú chăm sóc, ví dụ: bé hơi nhát nước, tai trái hơi đỏ cần theo dõi..."
