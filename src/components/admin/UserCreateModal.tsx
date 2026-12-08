@@ -8,19 +8,25 @@ interface UserCreateModalProps {
   isOpen: boolean
   onClose: () => void
   onSuccess: (newUser: CreateUserDto) => void
+  /**
+   * Khoá vai trò của tài khoản sắp tạo và ẩn ô chọn vai trò.
+   * Trang /admin/staff truyền 'STAFF' để form chỉ tạo nhân viên.
+   */
+  fixedRole?: 'OWNER' | 'STAFF'
 }
 
 export function UserCreateModal({
   isOpen,
   onClose,
   onSuccess,
+  fixedRole,
 }: UserCreateModalProps) {
   const createUserMutation = useCreateUser()
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
-  const [role, setRole] = useState<'OWNER' | 'STAFF'>('OWNER')
+  const [role, setRole] = useState<'OWNER' | 'STAFF'>(fixedRole ?? 'OWNER')
   const [password, setPassword] = useState('PetHub@2026')
   const [showPassword, setShowPassword] = useState(false)
   const [specialty, setSpecialty] = useState('Chuyên viên Grooming & Spa')
@@ -36,7 +42,7 @@ export function UserCreateModal({
     setFullName('')
     setEmail('')
     setPhoneNumber('')
-    setRole('OWNER')
+    setRole(fixedRole ?? 'OWNER')
     setPassword('PetHub@2026')
     setSpecialty('Chuyên viên Grooming & Spa')
     setAvatarFile(null)
@@ -121,10 +127,12 @@ export function UserCreateModal({
             </div>
             <div>
               <h3 className="text-lg font-bold font-display text-slate-900">
-                Cấp tài khoản người dùng
+                {fixedRole === 'STAFF' ? 'Thêm nhân sự mới' : 'Cấp tài khoản người dùng'}
               </h3>
               <p className="text-xs text-slate-500">
-                Admin tạo tài khoản cho Chủ nuôi hoặc Nhân viên để đăng nhập
+                {fixedRole === 'STAFF'
+                  ? 'Tạo tài khoản Nhân viên (STAFF) để đăng nhập và nhận việc'
+                  : 'Admin tạo tài khoản cho Chủ nuôi hoặc Nhân viên để đăng nhập'}
               </p>
             </div>
           </div>
@@ -146,8 +154,8 @@ export function UserCreateModal({
             </div>
           )}
 
-          {/* Role selector cards */}
-          <div>
+          {/* Role selector cards — ẩn khi vai trò đã bị khoá */}
+          <div className={fixedRole ? 'hidden' : undefined}>
             <label className="font-bold text-slate-700 block mb-2">
               1. Chọn vai trò tài khoản <span className="text-rose-500">*</span>
             </label>

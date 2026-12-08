@@ -18,6 +18,28 @@ export interface LoginResponse {
   refreshToken: string
 }
 
+/** POST /auth/forgot-password — xin mã OTP 6 chữ số gửi về email */
+export interface ForgotPasswordDto {
+  email: string
+}
+
+/** POST /auth/reset-password — xác thực OTP và đặt mật khẩu mới */
+export interface ResetPasswordDto {
+  email: string
+  otp: string
+  newPassword: string
+}
+
+/**
+ * Hai endpoint quên mật khẩu chỉ trả { message }, không bọc { success, data }.
+ * Lưu ý: forgot-password LUÔN trả cùng một câu dù email có tồn tại hay không
+ * (backend cố ý làm vậy để không lộ email nào đã đăng ký) — đừng dựa vào
+ * message này để kết luận là mail đã gửi thật.
+ */
+export interface AuthMessageResponse {
+  message: string
+}
+
 export interface UserQueryParams {
   page?: number
   limit?: number

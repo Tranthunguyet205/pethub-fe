@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { useAuthQueries } from '@/hooks/useAuthQueries'
@@ -167,7 +168,15 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="font-bold text-slate-700 block mb-1">Mật khẩu</label>
+            <div className="flex items-baseline justify-between mb-1">
+              <label className="font-bold text-slate-700">Mật khẩu</label>
+              <Link
+                href="/forgot-password"
+                className="text-[11px] font-bold text-indigo-600 hover:underline"
+              >
+                Quên mật khẩu?
+              </Link>
+            </div>
             <input
               type="password"
               value={password}

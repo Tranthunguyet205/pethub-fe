@@ -1,14 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { bookingsService } from '@/services/bookings.service'
 import { boardingRoomKeys } from './useBoardingRoomQueries'
 import type {
   AddBookingServiceDto,
+  Booking,
+  BookingStatus,
   CreateBookingDto,
   GetAllBookingParams,
   UpdateBookingDto,
   UpdateBookingServiceDto,
   UpdateBookingStatusDto,
   QueryAvailabilityParams,
+  Pagination,
 } from '@/types'
 
 export const bookingKeys = {
@@ -22,6 +26,50 @@ export function useBookings(params?: GetAllBookingParams) {
   return useQuery({
     queryKey: bookingKeys.list(params),
     queryFn: () => bookingsService.getAll(params),
+  })
+}
+
+/** Đơn còn đang chạy: vẫn có việc cần người làm. */
+export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [
+  'PENDING',
+  'CONFIRMED',
+  'CHECKED_IN',
+  'IN_PROGRESS',
+]
+
+/** Số đơn tối đa lấy về cho MỖI trạng thái ở useActiveBookings() */
+export const ACTIVE_BOOKINGS_PAGE_SIZE = 100
+
+type BookingListResult = UseQueryResult<{ data: Booking[]; meta: Pagination }>
+
+// Khai báo ngoài component để tham chiếu ổn định, react-query không phải gộp lại mỗi lần render
+const combineActiveBookings = (results: BookingListResult[]) => ({
+  bookings: results.flatMap((r) => r.data?.data ?? []),
+  isLoading: results.some((r) => r.isLoading),
+  isError: results.some((r) => r.isError),
+  /** true khi có trạng thái nhiều đơn hơn một trang, tức danh sách đang thiếu */
+  isTruncated: results.some((r) => (r.data?.meta?.total ?? 0) > ACTIVE_BOOKINGS_PAGE_SIZE),
+})
+
+/**
+ * Toàn bộ đơn đang chạy, dùng cho màn phân ca nhân viên.
+ *
+ * GET /bookings chỉ lọc được MỘT status mỗi lần, nên phải gọi riêng từng trạng thái
+ * rồi gộp lại. Không lấy "tất cả rồi lọc ở client" vì đơn đã xong/đã hủy tăng mãi
+ * theo thời gian và sẽ đẩy đơn đang chạy ra khỏi trang đầu.
+ *
+ * Key vẫn nằm dưới bookingKeys.all nên mọi mutation của booking đều làm mới được.
+ */
+export function useActiveBookings() {
+  return useQueries({
+    queries: ACTIVE_BOOKING_STATUSES.map((status) => {
+      const params: GetAllBookingParams = { status, limit: ACTIVE_BOOKINGS_PAGE_SIZE }
+      return {
+        queryKey: bookingKeys.list(params),
+        queryFn: () => bookingsService.getAll(params),
+      }
+    }),
+    combine: combineActiveBookings,
   })
 }
 
