@@ -7,6 +7,7 @@ export * from './invoice'
 export * from './review'
 export * from './notification'
 export * from './boarding-room'
+export * from './dashboard'
 
 export interface Pagination {
   total: number
