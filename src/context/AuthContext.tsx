@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { LoginResponse, User, UserRole } from '@/types'
 import { cookieStorage } from '@/utils/cookies'
+import { chatHistoryStorage } from '@/utils/chatHistory'
 
 interface AuthContextType {
   user: User | null
@@ -91,6 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null)
     setAccessToken(null)
     cookieStorage.clearAuth()
+    chatHistoryStorage.clear()
     router.push('/login')
   }
 

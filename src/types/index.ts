@@ -8,6 +8,7 @@ export * from './review'
 export * from './notification'
 export * from './boarding-room'
 export * from './dashboard'
+export * from './chatbot'
 
 export interface Pagination {
   total: number

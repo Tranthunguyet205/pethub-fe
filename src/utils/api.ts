@@ -1,4 +1,5 @@
 import { cookieStorage } from './cookies'
+import { chatHistoryStorage } from './chatHistory'
 
 // export const BASE_API_URL = 'https://legislatorial-federico-craggily.ngrok-free.dev/api'
 export const BASE_API_URL =
@@ -46,6 +47,7 @@ async function refreshAccessToken(): Promise<string | null> {
 /** Hết cách cứu phiên đăng nhập → xóa cookie và đưa về trang đăng nhập */
 function forceLogout() {
   cookieStorage.clearAuth()
+  chatHistoryStorage.clear()
   if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
     // Cố ý reload toàn trang: pethubFetch nằm ngoài cây React nên không dùng được router,
     // và reload giúp AuthContext + cache React Query đọc lại từ cookie đã bị xóa.
