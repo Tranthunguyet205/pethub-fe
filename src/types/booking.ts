@@ -1,6 +1,7 @@
 import type { Pet } from './pet'
 import type { Service } from './service'
 import type { BoardingRoom } from './boarding-room'
+import type { PaymentMethod, PaymentStatus } from './invoice'
 
 export type BookingStatus =
   | 'PENDING'
@@ -84,7 +85,10 @@ export interface Booking {
   cancelledAt?: string | null
   /** Chỉ được backend chốt khi đơn COMPLETED; trước đó là 0 */
   totalAmount: number
-  paymentStatus: 'UNPAID' | 'PAID' | 'REFUNDED'
+  paymentStatus: PaymentStatus
+  /** Ghi khi cửa hàng xác nhận đã thu (PATCH /invoices/:id/payment); null khi chưa thu */
+  paymentMethod: PaymentMethod | null
+  paidAt: string | null
   isDelete: boolean
   createdAt: string
   updatedAt: string
@@ -92,6 +96,18 @@ export interface Booking {
   bookingBoardingRoom?: BookingBoardingRoom | null
   /** Có ở cả list và detail. Dùng cái này để hiện tổng tiền, nó gồm cả tiền phòng. */
   costBreakdown?: CostBreakdown
+  /** Có ở GET /bookings và GET /bookings/:id. null = chưa đánh giá */
+  review?: BookingReview | null
+}
+
+/** Đánh giá gắn trong đơn (bản rút gọn; bản đầy đủ ở GET /reviews) */
+export interface BookingReview {
+  id: number
+  rating: number
+  comment: string | null
+  /** true = admin đã ẩn. Đơn đó không đánh giá lại được */
+  isDelete: boolean
+  createdAt: string
 }
 
 export interface GetAllBookingParams {
@@ -107,7 +123,7 @@ export interface GetAllBookingParams {
   /** 'YYYY-MM-DD' được backend hiểu là đầu/cuối ngày theo GIỜ VIỆT NAM */
   from?: string
   to?: string
-  paymentStatus?: 'UNPAID' | 'PAID' | 'REFUNDED'
+  paymentStatus?: PaymentStatus
 }
 
 export interface CreateBookingDto {

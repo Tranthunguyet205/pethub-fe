@@ -12,15 +12,15 @@ import {
 import { useServices } from '@/hooks/useServiceQueries'
 import { useFormatters } from '@/hooks/useFormatters'
 import StatusBadge from '@/components/common/StatusBadge'
+import { BookingReviewCard } from '@/components/reviews/BookingReviewCard'
+import { PaymentStatusBadge } from '@/components/common/PaymentStatusBadge'
+import { PAYMENT_METHOD_LABELS, formatDateTimeVN } from '@/utils/payment'
 
 /** BR-02: chủ nuôi chỉ hủy được khi còn cách giờ hẹn ít nhất 12 tiếng. */
 const CANCEL_DEADLINE_HOURS = 12
 
 /** Máy trạng thái chỉ cho hủy từ 3 trạng thái này (xem bookings.service.ts). */
 const CANCELLABLE_STATUSES = ['PENDING', 'CONFIRMED', 'CHECKED_IN']
-
-// Ô "Thanh toán" tạm ẩn: chưa endpoint nào ghi `paymentStatus` nên nó luôn là UNPAID.
-// Thêm lại khi có module Payment.
 
 // Danh mục dịch vụ của hai loại đơn không giao nhau. Hai bước CHECK_IN / CHECK_OUT do backend
 // tự giữ lại khi thay serviceIds, khách không chọn.
@@ -437,7 +437,36 @@ function BookingDetailContent() {
                 Số tiền được chốt chính thức khi cửa hàng hoàn thành đơn.
               </p>
             )}
+
+            {/* Thanh toán — chỉ có ý nghĩa sau khi trả bé (cửa hàng thu tiền lúc check-out) */}
+            {booking.status === 'COMPLETED' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-sm">
+                <span className="text-slate-600">Thanh toán</span>
+                <div className="flex flex-wrap items-center justify-end gap-2 text-right">
+                  {booking.paymentStatus !== 'UNPAID' && booking.paymentMethod && (
+                    <span className="text-xs text-slate-500">
+                      {PAYMENT_METHOD_LABELS[booking.paymentMethod]}
+                      {booking.paidAt && ` · ${formatDateTimeVN(booking.paidAt)}`}
+                    </span>
+                  )}
+                  <PaymentStatusBadge status={booking.paymentStatus} />
+                </div>
+              </div>
+            )}
+            {booking.status === 'COMPLETED' && booking.paymentStatus === 'UNPAID' && (
+              <p className="text-[11px] text-slate-400">
+                Cửa hàng chưa ghi nhận thanh toán cho đơn này.
+              </p>
+            )}
+            {booking.paymentStatus === 'REFUNDED' && (
+              <p className="text-[11px] text-slate-400">
+                Cửa hàng đã hoàn lại tiền cho đơn này. Nếu có thắc mắc, vui lòng liên hệ cửa hàng.
+              </p>
+            )}
           </div>
+
+          {/* Đánh giá — chỉ hiện khi đơn COMPLETED */}
+          <BookingReviewCard booking={booking} />
 
           {cancelErrorMessage && (
             <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700">

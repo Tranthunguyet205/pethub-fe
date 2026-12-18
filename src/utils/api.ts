@@ -144,3 +144,19 @@ export async function pethubFetch<T = any>(
 
   return response.json()
 }
+
+/**
+ * Lấy thông báo lỗi đọc được từ lỗi pethubFetch ném ra.
+ * Lỗi validate của NestJS trả `message` dạng mảng → nối lại bằng dấu phẩy.
+ */
+export function getApiErrorMessage(err: unknown, fallback: string): string {
+  const e = err as { message?: unknown; data?: { message?: unknown } } | null
+  const message = e?.data?.message ?? e?.message
+  if (Array.isArray(message)) return message.join(', ')
+  return typeof message === 'string' && message ? message : fallback
+}
+
+/** HTTP status của lỗi pethubFetch ném ra (undefined nếu là lỗi mạng) */
+export function getApiErrorStatus(err: unknown): number | undefined {
+  return (err as { status?: number } | null)?.status
+}

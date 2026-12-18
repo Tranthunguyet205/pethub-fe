@@ -5,11 +5,10 @@ import Link from 'next/link'
 import { useBookings } from '@/hooks/useBookingQueries'
 import { useFormatters } from '@/hooks/useFormatters'
 import type { Booking } from '@/types'
+import { REVIEW_ANCHOR } from '@/components/reviews/BookingReviewCard'
+import { PaymentStatusBadge } from '@/components/common/PaymentStatusBadge'
 
 const PAGE_SIZE = 10
-
-// Badge trạng thái thanh toán tạm ẩn: chưa endpoint nào ghi `paymentStatus`, nên đơn đã xong
-// vẫn luôn là UNPAID và badge chỉ hiện "Chưa thanh toán" mãi. Thêm lại khi có module Payment.
 
 export default function HistoryPage() {
   const [page, setPage] = React.useState(1)
@@ -125,6 +124,10 @@ export default function HistoryPage() {
                     <span className="text-xl font-extrabold font-display text-slate-900">
                       {formatVND(getTotal(item))}
                     </span>
+                    {/* Trang này chỉ có đơn COMPLETED nên badge luôn có nghĩa */}
+                    <span className="block mt-0.5">
+                      <PaymentStatusBadge status={item.paymentStatus} />
+                    </span>
                     {!!item.costBreakdown?.roomAmount && (
                       <span className="text-[11px] text-slate-500 block">
                         gồm {formatVND(item.costBreakdown.roomAmount)} tiền phòng
@@ -160,6 +163,22 @@ export default function HistoryPage() {
                   >
                     Xem lại Timeline & Ảnh →
                   </Link>
+
+                  {/* Đánh giá đã bị cửa hàng ẩn thì không hiện gì: không đánh giá lại được */}
+                  {!item.review && (
+                    <Link
+                      href={`/bookings/${item.id}#${REVIEW_ANCHOR}`}
+                      className="px-4 py-2 rounded-xl bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200 hover:bg-amber-100 shadow-xs transition-all"
+                    >
+                      ★ Đánh giá dịch vụ
+                    </Link>
+                  )}
+                  {item.review && !item.review.isDelete && (
+                    <span className="self-center text-xs font-semibold text-slate-500">
+                      Đã đánh giá{' '}
+                      <span className="text-amber-500">{'★'.repeat(item.review.rating)}</span>
+                    </span>
+                  )}
                 </div>
               </div>
             )

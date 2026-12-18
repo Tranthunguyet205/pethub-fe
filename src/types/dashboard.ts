@@ -30,6 +30,17 @@ export interface DashboardStats {
   popularServices: PopularService[]
   /** Top nhân viên trong tháng */
   staffPerformance: StaffPerformance[]
+  /** Không gồm đánh giá admin đã ẩn */
+  reviews: {
+    /** Toàn thời gian. null khi chưa có đánh giá nào */
+    averageRating: number | null
+    totalReviews: number
+    /** Theo ngày khách gửi đánh giá */
+    thisMonth: {
+      averageRating: number | null
+      totalReviews: number
+    }
+  }
 }
 
 export interface PopularService {
@@ -45,4 +56,10 @@ export interface StaffPerformance {
   completedServices: number
   /** Tổng giá dịch vụ đã hoàn thành, không gồm tiền phòng */
   revenue: number
+  /**
+   * Điểm trung bình các đánh giá gửi trong tháng của những đơn nhân viên này có làm.
+   * null khi tháng này chưa có đánh giá nào.
+   */
+  averageRating: number | null
+  reviewCount: number
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Link from 'next/link'
 import { useDashboardStats } from '@/hooks/useDashboardQueries'
 import { useFormatters } from '@/hooks/useFormatters'
 import type { DashboardStats } from '@/types'
@@ -13,6 +14,19 @@ const describeBookingTrend = ({ changePercent }: DashboardStats['bookings']) => 
 
 const describeRooms = ({ total, occupied, maintenance }: DashboardStats['rooms']) =>
   `${occupied}/${total} phòng đang có thú` + (maintenance > 0 ? ` · ${maintenance} bảo trì` : '')
+
+/** Chưa có đánh giá thì ghi rõ, không hiện "0" (dễ hiểu nhầm là bị chấm 0 sao) */
+const formatRating = ({ averageRating }: DashboardStats['reviews']) =>
+  averageRating === null ? 'Chưa có' : `★ ${averageRating.toFixed(1)}`
+
+const describeReviews = ({ totalReviews, thisMonth }: DashboardStats['reviews']) => {
+  if (totalReviews === 0) return 'Chưa có khách nào đánh giá'
+  const month =
+    thisMonth.totalReviews > 0
+      ? `Tháng này ★ ${thisMonth.averageRating!.toFixed(1)} (${thisMonth.totalReviews})`
+      : 'Tháng này chưa có đánh giá'
+  return `${totalReviews} đánh giá · ${month}`
+}
 
 export default function AdminDashboardPage() {
   const { data: stats, isLoading, isError, isFetching, refetch } = useDashboardStats()
@@ -50,6 +64,14 @@ export default function AdminDashboardPage() {
       valueClass: 'text-3xl text-teal-700',
       noteClass: 'text-teal-600',
     },
+    {
+      label: 'Đánh giá trung bình',
+      value: stats && formatRating(stats.reviews),
+      note: stats && describeReviews(stats.reviews),
+      valueClass: 'text-3xl text-amber-500',
+      noteClass: 'text-slate-500',
+      href: '/admin/reviews',
+    },
   ]
 
   return (
@@ -81,19 +103,35 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* KPI — chưa có thẻ "Đánh giá trung bình" vì backend chưa có model review */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpiCards.map((card) => (
-          <div key={card.label} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              {card.label}
+      {/* KPI — 5 thẻ: 2 cột trên mobile, 3 cột tablet, 1 hàng từ xl (lg chưa đủ chỗ cho số tiền) */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+        {kpiCards.map((card) => {
+          const body = (
+            <>
+              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                {card.label}
+              </div>
+              <div className={`font-extrabold font-display mt-2 ${card.valueClass}`}>
+                {card.value ?? placeholder}
+              </div>
+              <div className={`text-xs font-medium mt-1 ${card.noteClass}`}>{card.note}</div>
+            </>
+          )
+          const cardClass = 'block bg-white p-5 rounded-2xl border border-slate-200 shadow-xs'
+          return card.href ? (
+            <Link
+              key={card.label}
+              href={card.href}
+              className={`${cardClass} hover:border-amber-300 hover:shadow-soft transition-all`}
+            >
+              {body}
+            </Link>
+          ) : (
+            <div key={card.label} className={cardClass}>
+              {body}
             </div>
-            <div className={`font-extrabold font-display mt-2 ${card.valueClass}`}>
-              {card.value ?? placeholder}
-            </div>
-            <div className={`text-xs font-medium mt-1 ${card.noteClass}`}>{card.note}</div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* Analytics Grid */}
@@ -139,6 +177,9 @@ export default function AdminDashboardPage() {
                 <tr>
                   <th className="py-2.5 px-3">Nhân viên</th>
                   <th className="py-2.5 px-3">Đã xong</th>
+                  <th className="py-2.5 px-3" title="Đánh giá khách gửi trong tháng cho các đơn nhân viên có làm">
+                    Đánh giá
+                  </th>
                   <th className="py-2.5 px-3 text-right">Doanh thu dịch vụ</th>
                 </tr>
               </thead>
@@ -147,6 +188,16 @@ export default function AdminDashboardPage() {
                   <tr key={staff.staffId} className="hover:bg-slate-50">
                     <td className="py-3 px-3 font-medium text-slate-900">{staff.fullName}</td>
                     <td className="py-3 px-3">{staff.completedServices} dịch vụ</td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      {staff.averageRating === null ? (
+                        <span className="text-slate-300">—</span>
+                      ) : (
+                        <>
+                          <span className="font-bold text-amber-600">★ {staff.averageRating.toFixed(1)}</span>
+                          <span className="text-slate-400"> ({staff.reviewCount})</span>
+                        </>
+                      )}
+                    </td>
                     <td className="py-3 px-3 text-right font-mono font-medium text-slate-900">
                       {formatVND(staff.revenue)}
                     </td>
@@ -154,7 +205,7 @@ export default function AdminDashboardPage() {
                 ))}
                 {!stats?.staffPerformance.length && (
                   <tr>
-                    <td colSpan={3} className="py-6 text-center text-slate-400">
+                    <td colSpan={4} className="py-6 text-center text-slate-400">
                       {stats
                         ? 'Tháng này chưa có dịch vụ nào được nhân viên hoàn thành.'
                         : placeholder}
